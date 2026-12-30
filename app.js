@@ -96,30 +96,27 @@ function drawProject(c){
  }
  g.restore();
 }
-const orbit=document.getElementById("orbit");let scene=canvasSize(orbit),rotY=.4,rotX=-.2,pointer=null,mode=0,blend=0,frame=0,animate=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const orbit=document.getElementById("orbit");let scene=canvasSize(orbit),rotY=.4,rotX=-.2,pointer=null,frame=0,animate=!matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rand=seeded(2026),TAU=Math.PI*2,points=[];
 for(let i=0;i<2450;i++){
- const t=rand()*TAU,v=rand()*TAU,ix=(i%70)/69,iy=Math.floor(i/70)/34;
+ const t=rand()*TAU,v=rand()*TAU;
  const rr=.69+.25*Math.cos(3*t),tube=.135*Math.cos(v),vertical=.135*Math.sin(v);
- points.push({x:(rr+tube)*Math.cos(2*t),y:.45*Math.sin(3*t)+vertical,z:(rr+tube)*Math.sin(2*t),wx:(ix-.5)*2.35,wy:(iy-.5)*1.62,wz:Math.sin(ix*TAU*2+iy*3)*.32,alpha:.43+rand()*.56,size:.6+rand()*1.15});
+ points.push({x:(rr+tube)*Math.cos(2*t),y:.45*Math.sin(3*t)+vertical,z:(rr+tube)*Math.sin(2*t),alpha:.43+rand()*.56,size:.6+rand()*1.15});
 }
 function project(x,y,z,t){const cy=Math.cos(rotY+t),sy=Math.sin(rotY+t),cx=Math.cos(rotX),sx=Math.sin(rotX);const x1=x*cy-z*sy,z1=x*sy+z*cy,y1=y*cx-z1*sx,z2=y*sx+z1*cx;const perspective=2.9/(3.3-z2),s=Math.min(scene.w*.46,scene.h*.44);return [scene.w/2+x1*s*perspective,scene.h/2+y1*s*perspective,z2,perspective]}
 function drawOrbit(t){
  const {ctx:g,w,h}=scene;if(!w||!h)return;g.clearRect(0,0,w,h);
- if(animate)blend+=(mode-blend)*.055;else blend=mode;
  let clock=animate?t*.0001:0;
  const orbitColors=["#8b77cf","#b2a0ff","#9c9bd6"];
  for(let j=0;j<3;j++){
- g.beginPath();for(let i=0;i<=120;i++){let a=i/120*TAU,rad=1.22+j*.065,tilt=j*.95+.3;let p=project(rad*Math.cos(a),rad*Math.sin(a)*Math.cos(tilt),rad*Math.sin(a)*Math.sin(tilt),clock);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.strokeStyle=orbitColors[j]+Math.round((1-blend)*54+8).toString(16).padStart(2,"0");g.lineWidth=.8;g.stroke();}
- let rendered=points.map(p=>{let x=p.x+(p.wx-p.x)*blend,y=p.y+(p.wy-p.y)*blend,z=p.z+(p.wz-p.z)*blend;if(blend>.02)z+=Math.sin((p.wx*5)+(animate?t*.001:0))*blend*.06;return {q:project(x,y,z,clock),p}}).sort((a,b)=>a.q[2]-b.q[2]);
+ g.beginPath();for(let i=0;i<=120;i++){let a=i/120*TAU,rad=1.22+j*.065,tilt=j*.95+.3;let p=project(rad*Math.cos(a),rad*Math.sin(a)*Math.cos(tilt),rad*Math.sin(a)*Math.sin(tilt),clock);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.strokeStyle=orbitColors[j]+"3e";g.lineWidth=.8;g.stroke();}
+ let rendered=points.map(p=>({q:project(p.x,p.y,p.z,clock),p})).sort((a,b)=>a.q[2]-b.q[2]);
  for(const {q,p} of rendered){const alpha=p.alpha*(.48+.52*(q[2]+1.5)/3);g.beginPath();g.arc(q[0],q[1],p.size*q[3],0,TAU);g.fillStyle=`rgba(${q[2]>.35?"226,213,255":"148,131,235"},${Math.max(.10,alpha)})`;g.fill()}
- const core=project(0,0,0,clock);g.beginPath();g.arc(core[0],core[1],3.5,0,TAU);g.fillStyle="#eee5ff";g.shadowBlur=14;g.shadowColor="#c5b7ff";g.fill();g.shadowBlur=0;g.strokeStyle="#c5b7ff33";g.beginPath();g.arc(core[0],core[1],12,0,TAU);g.stroke();
  if(animate)frame=requestAnimationFrame(drawOrbit);
 }
 orbit.addEventListener("pointerdown",e=>{pointer={x:e.clientX,y:e.clientY};orbit.setPointerCapture(e.pointerId);});
 orbit.addEventListener("pointermove",e=>{if(!pointer)return;rotY+=(e.clientX-pointer.x)*.009;rotX+=(e.clientY-pointer.y)*.009;pointer={x:e.clientX,y:e.clientY};if(!animate)drawOrbit(0)});
 orbit.addEventListener("pointerup",()=>pointer=null);orbit.addEventListener("pointercancel",()=>pointer=null);
-document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode==="wave"?1:0;document.getElementById("art-mode").textContent=mode?"Wave interference":"Orbital network";document.querySelectorAll(".mode").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b))});if(!animate)drawOrbit(0)}));
 let resizeId;window.addEventListener("resize",()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{scene=canvasSize(orbit);if(!animate)drawOrbit(0);grid.querySelectorAll("canvas").forEach(drawProject)},100)});
 renderProjects();drawOrbit(0);
 
